@@ -1,0 +1,24 @@
+[project]
+name = "ubereats-oss"
+version = "0.1.0"
+description = ""
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Capy" }]
+requires-python = ">=3.12"
+dependencies = [
+    "anthropic>=0.68.1",
+    "fastapi>=0.117.1",
+    "httpx>=0.28.1",
+    "openai>=1.109.1",
+    "pydantic>=2.11.9",
+    "pydantic-settings>=2.11.0",
+    "scrapybara>=2.5.3",
+    "uvicorn>=0.37.0",
+]
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.3.0",
+    "pytest>=8.4.2",
+]
