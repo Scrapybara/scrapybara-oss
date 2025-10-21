@@ -292,6 +292,22 @@ class ComputerTool:
             base64_image = (await self.screenshot()).base64_image
         return ToolResult(output=stdout, error=stderr, base64_image=base64_image)
 
+    async def _should_move_mouse(self, x: int, y: int) -> bool:
+        """Check if mouse should be moved to avoid unnecessary movements."""
+        try:
+            result = await self.shell(
+                f"{self.xdotool} getmouselocation --shell", take_screenshot=False
+            )
+            if result.output:
+                current_x = int(result.output.split("X=")[1].split("\n")[0])
+                current_y = int(result.output.split("Y=")[1].split("\n")[0])
+                # Allow small tolerance (5 pixels) to avoid unnecessary micro-movements
+                return abs(current_x - x) > 5 or abs(current_y - y) > 5
+        except Exception:
+            # If we can't get current position, assume we should move
+            pass
+        return True
+
     def scale_coordinates(self, source: ScalingSource, x: int, y: int):
         if not self._scaling_enabled or self._target_dimension is None:
             return x, y
