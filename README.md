@@ -1,7 +1,7 @@
 # Scrapybara OSS
 
 > [!NOTE]
-> This is a simplified extraction of our internal backend. Many features were sloppily removed and there may be rough edges or bugs. Please report issues via [GitHub Issues](https://github.com/scrapybara/ubereats-oss/issues).
+> This is a simplified extraction of our internal backend. Many features were removed and there may be rough edges or bugs. Please report issues via [GitHub Issues](https://github.com/scrapybara/ubereats-oss/issues).
 
 This folder contains two minimal, decoupled open-source components:
 
