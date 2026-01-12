@@ -3,6 +3,7 @@ import base64
 import os
 import shlex
 import shutil
+import logging
 from enum import StrEnum
 from pathlib import Path
 from typing import TypedDict, Union
@@ -21,6 +22,8 @@ from .actions import (
     TakeScreenshotAction,
     GetCursorPositionAction,
 )
+
+logger = logging.getLogger(__name__)
 
 
 OUTPUT_DIR = "/tmp/outputs"
@@ -58,23 +61,32 @@ class ComputerTool:
     _scaled_dimensions = None
 
     def __init__(self):
+        logger.info("Initializing ComputerTool")
         self.width = int(os.getenv("WIDTH") or 0)
         self.height = int(os.getenv("HEIGHT") or 0)
+        logger.debug("Screen dimensions: width=%d, height=%d", self.width, self.height)
         if not (self.width and self.height):
+            logger.error("WIDTH and HEIGHT environment variables not set")
             raise ToolError("WIDTH and HEIGHT environment variables must be set")
         if (display_num := os.getenv("DISPLAY_NUM")) is not None:
             self.display_num = int(display_num)
             self._display_prefix = f"DISPLAY=:{self.display_num} "
+            logger.info("Using DISPLAY_NUM=%d", self.display_num)
         else:
             self.display_num = None
             self._display_prefix = ""
+            logger.debug("No DISPLAY_NUM set, using default")
         self.xdotool = f"{self._display_prefix}xdotool"
         if shutil.which("gnome-screenshot"):
             self._screenshot_cmd = f"{self._display_prefix}gnome-screenshot -f {{}} -p"
+            logger.info("Using gnome-screenshot for screenshots")
         else:
             self._screenshot_cmd = f"{self._display_prefix}scrot -p {{}}"
+            logger.info("Using scrot for screenshots")
         if self._scaling_enabled:
+            logger.debug("Scaling is enabled, calculating scaling factors")
             ratio = self.width / self.height
+            logger.debug("Screen aspect ratio: %.2f", ratio)
             for dimension in MAX_SCALING_TARGETS.values():
                 if abs(dimension["width"] / dimension["height"] - ratio) < 0.02:
                     if dimension["width"] < self.width:
@@ -87,6 +99,13 @@ class ComputerTool:
                     round(self.width * self._x_scaling_factor),
                     round(self.height * self._y_scaling_factor),
                 )
+                logger.info("Scaling configured: target=%dx%d, factors=(%.3f, %.3f)", 
+                           self._target_dimension["width"], self._target_dimension["height"],
+                           self._x_scaling_factor, self._y_scaling_factor)
+            else:
+                logger.debug("No scaling target found for current resolution")
+        else:
+            logger.debug("Scaling is disabled")
 
     def refresh_display(self):
         if (display_num := os.getenv("DISPLAY_NUM")) is not None:
@@ -115,25 +134,35 @@ class ComputerTool:
             GetCursorPositionAction,
         ],
     ) -> ToolResult:
+        logger.debug("ComputerTool called with action: %s", action.action)
         if not isinstance(action, (TakeScreenshotAction, GetCursorPositionAction)):
             if getattr(action, "screenshot", None) is None:
                 action.screenshot = True
         if isinstance(action, MoveMouseAction):
+            logger.debug("Processing MoveMouseAction: coordinates=%s, hold_keys=%s", 
+                        action.coordinates, action.hold_keys)
             x, y = self.scale_coordinates(ScalingSource.API, *action.coordinates)
+            logger.debug("Scaled coordinates: (%d, %d)", x, y)
             if await self._should_move_mouse(x, y):
                 cmd = f"mousemove --sync {x} {y}"
                 if action.hold_keys:
                     keys = "+".join(action.hold_keys)
                     cmd = f"keydown {keys} {cmd} keyup {keys}"
+                    logger.debug("Mouse move with held keys: %s", keys)
+                logger.info("Executing mouse move: (%d, %d)", x, y)
                 return await self.shell(
                     f"{self.xdotool} {cmd}", take_screenshot=action.screenshot
                 )
+            else:
+                logger.debug("Mouse already at target position, skipping move")
             else:
                 screenshot_base64 = None
                 if action.screenshot:
                     screenshot_base64 = (await self.screenshot()).base64_image
                 return ToolResult(output="", error="", base64_image=screenshot_base64)
         elif isinstance(action, ClickMouseAction):
+            logger.debug("Processing ClickMouseAction: button=%s, coordinates=%s, num_clicks=%d", 
+                        action.button, action.coordinates, action.num_clicks)
             button_map = {
                 "left": "1",
                 "right": "3",
@@ -143,7 +172,9 @@ class ComputerTool:
             }
             button = button_map.get(action.button)
             if button is None:
+                logger.error("Invalid button: %s", action.button)
                 raise ToolError(f"Invalid button: {action.button}")
+            logger.debug("Mapped button %s to %s", action.button, button)
             move_cmd = ""
             if action.coordinates:
                 x, y = self.scale_coordinates(ScalingSource.API, *action.coordinates)
@@ -156,10 +187,13 @@ class ComputerTool:
             elif action.click_type == "click":
                 cmd = f"{move_cmd}click --repeat {action.num_clicks} {button}"
             else:
+                logger.error("Invalid click_type: %s", action.click_type)
                 raise ToolError(f"Invalid click_type: {action.click_type}")
             if action.hold_keys:
                 keys = "+".join(action.hold_keys)
                 cmd = f"keydown {keys} {cmd} keyup {keys}"
+            logger.info("Executing click: button=%s, type=%s, clicks=%d", 
+                       action.button, action.click_type, action.num_clicks)
             return await self.shell(
                 f"{self.xdotool} {cmd}", take_screenshot=action.screenshot
             )
@@ -263,31 +297,44 @@ class ComputerTool:
             return result
 
     async def screenshot(self):
+        logger.debug("Taking screenshot")
         output_dir = Path(OUTPUT_DIR)
         output_dir.mkdir(parents=True, exist_ok=True)
         path = output_dir / f"screenshot_{uuid4().hex}.png"
+        logger.debug("Screenshot path: %s", path)
         try:
             screenshot_cmd = self._screenshot_cmd.format(path)
+            logger.debug("Running screenshot command: %s", screenshot_cmd)
             result = await self.shell(screenshot_cmd, take_screenshot=False)
             if self._scaling_enabled and self._scaled_dimensions:
                 x, y = self._scaled_dimensions
+                logger.debug("Resizing screenshot to %dx%d", x, y)
                 await self.shell(
                     f"convert {path} -resize {x}x{y}! {path}", take_screenshot=False
                 )
             if path.exists():
+                logger.info("Screenshot taken successfully: %s", path)
                 return result.replace(
                     base64_image=base64.b64encode(path.read_bytes()).decode()
                 )
+            logger.error("Screenshot file not created: %s", path)
             raise ToolError(f"Failed to take screenshot: {result.error}")
         except Exception as e:
+            logger.error("Screenshot error: %s", str(e), exc_info=True)
             raise ToolError(f"Screenshot error: {str(e)}")
 
     async def shell(
         self, command: str, take_screenshot=True, screenshot_delay=0.5
     ) -> ToolResult:
+        logger.debug("Running shell command: %s", command[:100])
         _, stdout, stderr = await run(command)
+        if stdout:
+            logger.debug("Shell stdout: %s", stdout[:200])
+        if stderr:
+            logger.warning("Shell stderr: %s", stderr[:200])
         base64_image = None
         if take_screenshot:
+            logger.debug("Waiting %.1fs before screenshot", screenshot_delay)
             await asyncio.sleep(screenshot_delay)
             base64_image = (await self.screenshot()).base64_image
         return ToolResult(output=stdout, error=stderr, base64_image=base64_image)

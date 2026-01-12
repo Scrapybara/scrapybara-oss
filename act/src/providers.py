@@ -1,5 +1,6 @@
 import re
 import json
+import logging
 from abc import ABC, abstractmethod
 from typing import List, Optional, cast, Union
 
@@ -29,11 +30,16 @@ from .exceptions import (
     ContextLengthExceededError,
 )
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 
 class LLMProvider(ABC):
     def __init__(self, api_key: str):
         self.api_key = api_key
         self.provider_name = self.__class__.__name__.replace("Provider", "").lower()
+        logger.info("%s provider initialized", self.provider_name.capitalize())
 
     @abstractmethod
     async def prepare_messages(
@@ -55,23 +61,35 @@ class LLMProvider(ABC):
         provider = self.provider_name
         type = getattr(error, "type", None)
         status_code = getattr(error, "status_code", None)
+        logger.error("Provider error: provider=%s, type=%s, status=%s, error=%s", 
+                    provider, type, status_code, str(error))
         if status_code == 401 or type == "authentication_error":
+            logger.error("Authentication failed for provider %s", provider)
             raise AuthenticationError("Authentication failed", provider)
         elif status_code == 429 or type == "rate_limit_error":
+            logger.warning("Rate limit exceeded for provider %s", provider)
             raise RateLimitError("Rate limit exceeded", provider)
         elif status_code == 400 or type == "invalid_request_error":
             if "maximum context length" in str(error):
+                logger.error("Context length exceeded for provider %s", provider)
                 raise ContextLengthExceededError("Context length exceeded", provider)
+            logger.error("Invalid request for provider %s: %s", provider, str(error))
             raise InvalidRequestError(str(error), provider)
         elif status_code == 500 or type == "provider_api_error":
+            logger.error("Provider API error: %s", str(error))
             raise ProviderAPIError(str(error), provider)
+        logger.error("Unexpected provider error: %s", str(error))
         raise ProviderAPIError(f"Unexpected error: {str(error)}", provider)
 
     def _validate_request(self, request: ActRequest) -> None:
+        logger.debug("Validating request for provider %s", self.provider_name)
         if not request.model or not request.model.name:
+            logger.error("Model name missing in request")
             raise InvalidRequestError("Model name is required", self.provider_name)
         if not self.api_key:
+            logger.error("API key not provided for provider %s", self.provider_name)
             raise AuthenticationError("API key is required", self.provider_name)
+        logger.debug("Request validation passed for model=%s", request.model.name)
 
     def map_key_to_xkeysym(self, key: str, reverse: bool = False) -> str:
         KEY_MAPPING = {
@@ -146,7 +164,9 @@ class LLMProvider(ABC):
 class AnthropicProvider(LLMProvider):
     def __init__(self, api_key: str):
         super().__init__(api_key)
+        logger.debug("Initializing Anthropic client")
         self.client = Anthropic(api_key=api_key)
+        logger.info("Anthropic client initialized successfully")
 
     async def _convert_action_to_anthropic_format(self, action_args: dict) -> dict:
         if not action_args or "action" not in action_args:
@@ -191,6 +211,7 @@ class AnthropicProvider(LLMProvider):
     async def prepare_messages(
         self, messages: List[Message], system: Optional[str] = None
     ) -> List[dict]:
+        logger.debug("AnthropicProvider.prepare_messages: processing %d messages", len(messages))
         prepared_messages = []
         current_user_content = []
         for msg in messages:
@@ -317,11 +338,13 @@ class AnthropicProvider(LLMProvider):
                         {"role": "user", "content": current_user_content}
                     )
                     current_user_content = []
+        logger.debug("AnthropicProvider.prepare_messages: prepared %d messages", len(prepared_messages))
         return prepared_messages
 
     async def prepare_tools(
         self, tools: List[Tool], model_name: str | None = None
     ) -> List[dict]:
+        logger.debug("AnthropicProvider.prepare_tools: processing %d tools for model=%s", len(tools), model_name)
         prepared_tools = []
         for tool in tools:
             tool_dict = {"name": tool.name}
@@ -505,6 +528,7 @@ class AnthropicProvider(LLMProvider):
             )
 
     async def call(self, request: ActRequest, user_id: str) -> ActResponse:
+        logger.info("AnthropicProvider.call started: model=%s, user_id=%s", request.model.name, user_id)
         try:
             self._validate_request(request)
             model_name = (
@@ -512,15 +536,27 @@ class AnthropicProvider(LLMProvider):
                 if request.model.name.endswith("-thinking")
                 else request.model.name
             )
+            logger.debug("Using model_name=%s", model_name)
             is_claude_4 = "claude-sonnet-4-20250514" in request.model.name
             is_claude_3_7 = "claude-3-7-sonnet-20250219" in request.model.name
+            logger.debug("Model flags: is_claude_4=%s, is_claude_3_7=%s", is_claude_4, is_claude_3_7)
+            
+            logger.debug("Preparing messages for Anthropic API")
             messages = await self.prepare_messages(
                 request.messages if request.messages else [], system=request.system
             )
+            logger.debug("Prepared %d messages", len(messages))
+            
+            logger.debug("Preparing tools for Anthropic API")
             tools = await self.prepare_tools(
                 request.tools if request.tools else [], model_name=request.model.name
             )
+            logger.debug("Prepared %d tools", len(tools) if tools else 0)
+            
+            logger.debug("Filtering images (keeping max 8)")
             messages = await self.filter_images(messages, 8)
+            
+            logger.info("Calling Anthropic API with model=%s, max_tokens=%d", model_name, request.max_tokens or 4096)
             response = self.client.beta.messages.create(
                 system=[{"type": "text", "text": request.system}]
                 if request.system
@@ -546,19 +582,27 @@ class AnthropicProvider(LLMProvider):
                     else {"type": "disabled"}
                 ),
             )
+            logger.info("Anthropic API call successful, processing response")
+            logger.debug("Response content blocks: %d", len(response.content))
             tool_calls = []
             text = ""
             thinking_content = None
+            logger.debug("Processing response content blocks")
             for content in response.content:
                 if content.type == "thinking":
+                    logger.debug("Found thinking content block")
                     thinking_content = ReasoningPart(
                         reasoning=content.thinking, signature=content.signature
                     )
                 elif content.type == "text":
+                    logger.debug("Found text content: %s...", content.text[:50] if content.text else "")
                     text += content.text
                 elif content.type == "tool_use":
+                    logger.debug("Found tool_use content: tool=%s", content.name)
                     tool_call = await self.prepare_tool_calls(content)
                     tool_calls.append(tool_call)
+            logger.info("Processed response: text_length=%d, tool_calls=%d, has_thinking=%s", 
+                       len(text), len(tool_calls), thinking_content is not None)
             content = []
             if thinking_content:
                 content.append(thinking_content)
@@ -582,9 +626,11 @@ class AnthropicProvider(LLMProvider):
 class OpenAIProvider(LLMProvider):
     def __init__(self, api_key: str):
         super().__init__(api_key)
+        logger.debug("Initializing OpenAI client")
         self.client = OpenAI(api_key=api_key)
         self.response_id = None
         self.safety_checks_map = {}
+        logger.info("OpenAI client initialized successfully")
 
     async def _convert_action_to_openai_format(self, action_args: dict) -> dict:
         if not action_args or "action" not in action_args:
@@ -781,7 +827,7 @@ class OpenAIProvider(LLMProvider):
                                     }
                                 )
                             except Exception:
-                                print(msg)  # TODO: remove
+                                logger.error("Error processing tool result: %s", msg, exc_info=True)
                                 raise ProviderAPIError(
                                     "Error communicating with the container. Please try again.",
                                     self.provider_name,
@@ -923,13 +969,23 @@ class OpenAIProvider(LLMProvider):
         )
 
     async def call(self, request: ActRequest, user_id: str) -> ActResponse:
+        logger.info("OpenAIProvider.call started: model=%s, user_id=%s", request.model.name, user_id)
         try:
             self._validate_request(request)
+            logger.debug("Preparing messages for OpenAI API")
             messages = await self.prepare_messages(
                 request.messages if request.messages else [], system=request.system
             )
+            logger.debug("Prepared %d messages", len(messages) if messages else 0)
+            
+            logger.debug("Preparing tools")
             tools = await self.prepare_tools(request.tools) if request.tools else None
+            logger.debug("Prepared %d tools", len(tools) if tools else 0)
+            
             previous_response_id = self.response_id if self.response_id else None
+            logger.debug("Previous response ID: %s", previous_response_id)
+            
+            logger.info("Calling OpenAI API with model=%s", request.model.name)
             response = self.client.responses.create(
                 model="computer-use-preview"
                 if request.model.name == "computer-use-preview-2025-02-04"
@@ -940,19 +996,26 @@ class OpenAIProvider(LLMProvider):
                 tools=tools,
                 truncation="auto",
             )
+            logger.info("OpenAI API call successful, processing response")
+            logger.debug("Response ID: %s", response.id)
             content = []
+            logger.debug("Processing %d response output items", len(response.output))
             for item in response.output:
                 if item.type == "message":
+                    logger.debug("Processing message output with %d content items", len(item.content))
                     for content_item in item.content:
                         if (
                             content_item.type == "output_text"
                             or content_item.type == "refusal"
                         ):
+                            logger.debug("Found text output: %s...", content_item.text[:50] if content_item.text else "")
                             content.append(TextPart(text=content_item.text))
                 elif item.type in ["function_call", "computer_call"]:
+                    logger.debug("Found %s", item.type)
                     tool_call = await self.prepare_tool_calls(item)
                     content.append(tool_call)
                 elif item.type == "reasoning":
+                    logger.debug("Found reasoning output")
                     reasoning_text = ""
                     if (
                         item.content
@@ -965,6 +1028,7 @@ class OpenAIProvider(LLMProvider):
                             else ""
                         )
                     content.append(ReasoningPart(id=item.id, reasoning=reasoning_text))
+            logger.info("Processed OpenAI response: content_parts=%d", len(content))
             return ActResponse(
                 message=AssistantMessage(
                     role="assistant", content=content, response_id=response.id
@@ -992,8 +1056,14 @@ class ProviderFactory:
 
     @classmethod
     def create(cls, provider_name: str, api_key: Optional[str] = None) -> LLMProvider:
+        logger.info("ProviderFactory.create: provider_name=%s, api_key_provided=%s", 
+                   provider_name, bool(api_key))
         provider_class = cls._providers.get(provider_name)
         if not provider_class:
+            logger.error("Unknown provider requested: %s", provider_name)
             raise InvalidRequestError(f"Unknown provider: {provider_name}")
-        api_key = api_key or settings.get_api_key(provider_name)
+        if not api_key:
+            logger.debug("API key not provided, retrieving from settings")
+            api_key = settings.get_api_key(provider_name)
+        logger.info("Creating provider instance: %s", provider_name)
         return provider_class(api_key)
