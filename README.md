@@ -50,3 +50,5 @@ uv run python main.py
 ## License
 
 [Apache-2.0](LICENSE)
+
+drink more beer with capy
