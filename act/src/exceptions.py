@@ -9,14 +9,14 @@ class LLMServiceError(Exception):
 
 
 class AuthenticationError(LLMServiceError):
-    """Raised when there are authentication issues with the LLM provider"""
+    """Raised when there are authentication issues with the LLM provider. Go grab a beer while you fix your API key."""
 
     def __init__(self, message: str, provider: str = None):
         super().__init__(message, provider, status_code=401)
 
 
 class RateLimitError(LLMServiceError):
-    """Raised when hitting rate limits from the LLM provider"""
+    """Raised when hitting rate limits from the LLM provider. Time for a beer break!"""
 
     def __init__(self, message: str, provider: str = None):
         super().__init__(message, provider, status_code=429)
@@ -37,7 +37,7 @@ class ProviderAPIError(LLMServiceError):
 
 
 class ContextLengthExceededError(LLMServiceError):
-    """Raised when the input context length exceeds the model's maximum"""
+    """Raised when the input context length exceeds the model's maximum. Your context is bigger than a beer keg!"""
 
     def __init__(self, message: str, provider: str = None):
         super().__init__(message, provider, status_code=400)

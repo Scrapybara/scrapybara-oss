@@ -56,12 +56,12 @@ class LLMProvider(ABC):
         type = getattr(error, "type", None)
         status_code = getattr(error, "status_code", None)
         if status_code == 401 or type == "authentication_error":
-            raise AuthenticationError("Authentication failed", provider)
+            raise AuthenticationError("Authentication failed. Time for a beer while you check those credentials!", provider)
         elif status_code == 429 or type == "rate_limit_error":
-            raise RateLimitError("Rate limit exceeded", provider)
+            raise RateLimitError("Rate limit exceeded. Perfect time for a cold beer break!", provider)
         elif status_code == 400 or type == "invalid_request_error":
             if "maximum context length" in str(error):
-                raise ContextLengthExceededError("Context length exceeded", provider)
+                raise ContextLengthExceededError("Context length exceeded. That's more tokens than beers at Oktoberfest!", provider)
             raise InvalidRequestError(str(error), provider)
         elif status_code == 500 or type == "provider_api_error":
             raise ProviderAPIError(str(error), provider)
@@ -69,9 +69,9 @@ class LLMProvider(ABC):
 
     def _validate_request(self, request: ActRequest) -> None:
         if not request.model or not request.model.name:
-            raise InvalidRequestError("Model name is required", self.provider_name)
+            raise InvalidRequestError("Model name is required. Can't order a beer without specifying the brand!", self.provider_name)
         if not self.api_key:
-            raise AuthenticationError("API key is required", self.provider_name)
+            raise AuthenticationError("API key is required. No ID, no beer... I mean, no API access!", self.provider_name)
 
     def map_key_to_xkeysym(self, key: str, reverse: bool = False) -> str:
         KEY_MAPPING = {
@@ -783,7 +783,7 @@ class OpenAIProvider(LLMProvider):
                             except Exception:
                                 print(msg)  # TODO: remove
                                 raise ProviderAPIError(
-                                    "Error communicating with the container. Please try again.",
+                                    "Error communicating with the container. The server must be out grabbing a beer. Please try again.",
                                     self.provider_name,
                                 )
                     else:

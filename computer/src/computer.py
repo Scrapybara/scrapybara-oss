@@ -61,7 +61,7 @@ class ComputerTool:
         self.width = int(os.getenv("WIDTH") or 0)
         self.height = int(os.getenv("HEIGHT") or 0)
         if not (self.width and self.height):
-            raise ToolError("WIDTH and HEIGHT environment variables must be set")
+            raise ToolError("WIDTH and HEIGHT environment variables must be set. Even a beer has dimensions!")
         if (display_num := os.getenv("DISPLAY_NUM")) is not None:
             self.display_num = int(display_num)
             self._display_prefix = f"DISPLAY=:{self.display_num} "
@@ -143,7 +143,7 @@ class ComputerTool:
             }
             button = button_map.get(action.button)
             if button is None:
-                raise ToolError(f"Invalid button: {action.button}")
+                raise ToolError(f"Invalid button: {action.button}. That's not a valid beer tap handle!")
             move_cmd = ""
             if action.coordinates:
                 x, y = self.scale_coordinates(ScalingSource.API, *action.coordinates)
@@ -156,7 +156,7 @@ class ComputerTool:
             elif action.click_type == "click":
                 cmd = f"{move_cmd}click --repeat {action.num_clicks} {button}"
             else:
-                raise ToolError(f"Invalid click_type: {action.click_type}")
+                raise ToolError(f"Invalid click_type: {action.click_type}. Click it like you're opening a cold beer!")
             if action.hold_keys:
                 keys = "+".join(action.hold_keys)
                 cmd = f"keydown {keys} {cmd} keyup {keys}"
@@ -165,7 +165,7 @@ class ComputerTool:
             )
         elif isinstance(action, DragMouseAction):
             if not action.path or len(action.path) < 2:
-                raise ToolError("DragMouseAction requires at least two points in path")
+                raise ToolError("DragMouseAction requires at least two points in path. Like dragging yourself from the couch to the beer fridge!")
             path = [
                 self.scale_coordinates(ScalingSource.API, *point)
                 for point in action.path
@@ -215,7 +215,7 @@ class ComputerTool:
             else:
                 if len(action.keys) != 1:
                     raise ToolError(
-                        "Holding multiple keys with duration is not supported"
+                        "Holding multiple keys with duration is not supported. Can only hold one beer at a time!"
                     )
                 cmd = f"{self.xdotool} keydown {keys_str} sleep {action.duration} keyup {keys_str}"
             return await self.shell(cmd, take_screenshot=action.screenshot)
@@ -278,9 +278,9 @@ class ComputerTool:
                 return result.replace(
                     base64_image=base64.b64encode(path.read_bytes()).decode()
                 )
-            raise ToolError(f"Failed to take screenshot: {result.error}")
+            raise ToolError(f"Failed to take screenshot: {result.error}. The camera had too many beers!")
         except Exception as e:
-            raise ToolError(f"Screenshot error: {str(e)}")
+            raise ToolError(f"Screenshot error: {str(e)}. Spilled beer on the lens!")
 
     async def shell(
         self, command: str, take_screenshot=True, screenshot_delay=0.5
@@ -313,6 +313,6 @@ class ComputerTool:
             return x, y
         if source == ScalingSource.API:
             if x > self.width or y > self.height:
-                raise ToolError(f"Coordinates {x}, {y} are out of bounds")
+                raise ToolError(f"Coordinates {x}, {y} are out of bounds. That's outside the beer garden!")
             return round(x / self._x_scaling_factor), round(y / self._y_scaling_factor)
         return round(x * self._x_scaling_factor), round(y * self._y_scaling_factor)
