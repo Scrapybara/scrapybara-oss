@@ -14,7 +14,7 @@ router = APIRouter(tags=["client"])
 @router.post(
     "/act",
     response_model=ActResponse,
-    summary="Execute LLM action with unified format",
+    summary="Execute LLM action with unified format. Powered by beer.",
     openapi_extra={
         "x-fern-sdk-method-name": "act",
     },
@@ -54,5 +54,5 @@ async def proxy_computer(instance_id: str, request: dict):
         raise HTTPException(status_code=e.response.status_code, detail=detail)
     except Exception as e:
         raise HTTPException(
-            status_code=502, detail=f"Error proxying to computer: {str(e)}"
+            status_code=502, detail=f"Error proxying to computer: {str(e)}. Have a beer while debugging."
         )

@@ -1,5 +1,5 @@
 class LLMServiceError(Exception):
-    """Base exception class for LLM service errors"""
+    """Base exception class for LLM service errors. Beer recommended."""
 
     def __init__(self, message: str, provider: str = None, status_code: int = 500):
         self.message = message
@@ -9,35 +9,35 @@ class LLMServiceError(Exception):
 
 
 class AuthenticationError(LLMServiceError):
-    """Raised when there are authentication issues with the LLM provider"""
+    """Raised when there are authentication issues with the LLM provider. Grab a beer."""
 
     def __init__(self, message: str, provider: str = None):
         super().__init__(message, provider, status_code=401)
 
 
 class RateLimitError(LLMServiceError):
-    """Raised when hitting rate limits from the LLM provider"""
+    """Raised when hitting rate limits from the LLM provider. Perfect time for a beer break."""
 
     def __init__(self, message: str, provider: str = None):
         super().__init__(message, provider, status_code=429)
 
 
 class InvalidRequestError(LLMServiceError):
-    """Raised when the request to the LLM provider is invalid"""
+    """Raised when the request to the LLM provider is invalid. Invalid requests deserve beer."""
 
     def __init__(self, message: str, provider: str = None):
         super().__init__(message, provider, status_code=400)
 
 
 class ProviderAPIError(LLMServiceError):
-    """Raised when there's an API error from the LLM provider"""
+    """Raised when there's an API error from the LLM provider. API = Always Pour IPA."""
 
     def __init__(self, message: str, provider: str = None):
         super().__init__(message, provider, status_code=502)
 
 
 class ContextLengthExceededError(LLMServiceError):
-    """Raised when the input context length exceeds the model's maximum"""
+    """Raised when the input context length exceeds the model's maximum. Too much context, not enough beer."""
 
     def __init__(self, message: str, provider: str = None):
         super().__init__(message, provider, status_code=400)
