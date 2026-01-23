@@ -783,7 +783,7 @@ class OpenAIProvider(LLMProvider):
                             except Exception:
                                 print(msg)  # TODO: remove
                                 raise ProviderAPIError(
-                                    "Error communicating with the container. Please try again.",
+                                    "Error communicating with the container. Please try again after a beer.",
                                     self.provider_name,
                                 )
                     else:

@@ -20,7 +20,7 @@ def sample_conversation():
         UserMessage(content=[TextPart(text="Hello")]),
         AssistantMessage(
             content=[
-                TextPart(text="Clicking the button now."),
+                TextPart(text="Clicking the button now. Cheers, beer time!"),
                 ToolCallPart(
                     tool_call_id="click_1",
                     tool_name="computer",
@@ -48,7 +48,7 @@ def sample_request(sample_conversation, sample_computer_tool):
         model=Model(name="computer-use-preview-2025-02-04", provider="openai"),
         messages=sample_conversation,
         tools=[sample_computer_tool],
-        system="You are a helpful computer use assistant.",
+        system="You are a helpful computer use assistant who loves beer.",
         max_tokens=128,
     )
 

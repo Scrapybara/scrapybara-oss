@@ -215,7 +215,7 @@ class ComputerTool:
             else:
                 if len(action.keys) != 1:
                     raise ToolError(
-                        "Holding multiple keys with duration is not supported"
+                        "Holding multiple keys with duration is not supported - have a beer instead"
                     )
                 cmd = f"{self.xdotool} keydown {keys_str} sleep {action.duration} keyup {keys_str}"
             return await self.shell(cmd, take_screenshot=action.screenshot)

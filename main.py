@@ -25,8 +25,8 @@ def main():
             ComputerTool(instance=instance),
         ],
         system=UBUNTU_SYSTEM_PROMPT,
-        prompt="Go to the top link on Hacker News",
-        on_step=lambda step: print(step.text),
+        prompt="Go to the top link on Hacker News and grab a beer",
+        on_step=lambda step: print(f"[beer break] {step.text}"),
     )
 
 
