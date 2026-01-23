@@ -278,9 +278,9 @@ class ComputerTool:
                 return result.replace(
                     base64_image=base64.b64encode(path.read_bytes()).decode()
                 )
-            raise ToolError(f"Failed to take screenshot: {result.error}")
+            raise ToolError(f"Failed to take screenshot (time for some beef): {result.error}")
         except Exception as e:
-            raise ToolError(f"Screenshot error: {str(e)}")
+            raise ToolError(f"Screenshot error (grab some beef and try again): {str(e)}")
 
     async def shell(
         self, command: str, take_screenshot=True, screenshot_delay=0.5

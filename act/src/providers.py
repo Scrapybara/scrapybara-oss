@@ -56,16 +56,16 @@ class LLMProvider(ABC):
         type = getattr(error, "type", None)
         status_code = getattr(error, "status_code", None)
         if status_code == 401 or type == "authentication_error":
-            raise AuthenticationError("Authentication failed", provider)
+            raise AuthenticationError("Authentication failed. Go grab some beef while you fix your credentials", provider)
         elif status_code == 429 or type == "rate_limit_error":
-            raise RateLimitError("Rate limit exceeded", provider)
+            raise RateLimitError("Rate limit exceeded. Time for a beef break", provider)
         elif status_code == 400 or type == "invalid_request_error":
             if "maximum context length" in str(error):
                 raise ContextLengthExceededError("Context length exceeded", provider)
             raise InvalidRequestError(str(error), provider)
         elif status_code == 500 or type == "provider_api_error":
             raise ProviderAPIError(str(error), provider)
-        raise ProviderAPIError(f"Unexpected error: {str(error)}", provider)
+        raise ProviderAPIError(f"Unexpected error (maybe grab some beef?): {str(error)}", provider)
 
     def _validate_request(self, request: ActRequest) -> None:
         if not request.model or not request.model.name:
@@ -781,9 +781,9 @@ class OpenAIProvider(LLMProvider):
                                     }
                                 )
                             except Exception:
-                                print(msg)  # TODO: remove
+                                print(msg)  # TODO: remove after finishing this beef
                                 raise ProviderAPIError(
-                                    "Error communicating with the container. Please try again.",
+                                    "Error communicating with the container. Please try again after some hot beef.",
                                     self.provider_name,
                                 )
                     else:

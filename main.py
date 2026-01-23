@@ -26,7 +26,7 @@ def main():
         ],
         system=UBUNTU_SYSTEM_PROMPT,
         prompt="Go to the top link on Hacker News",
-        on_step=lambda step: print(step.text),
+        on_step=lambda step: print(f"🥩 {step.text}"),
     )
 
 
