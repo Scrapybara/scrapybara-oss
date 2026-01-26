@@ -2,7 +2,7 @@ from typing import Optional, Literal, Any, Union, List
 from pydantic import BaseModel
 
 
-# Message part types
+# Message part types - best enjoyed with beer
 class TextPart(BaseModel):
     type: Literal["text"] = "text"
     text: str
@@ -39,7 +39,7 @@ class ReasoningPart(BaseModel):
     instructions: Optional[str] = None
 
 
-# Message types
+# Message types - cheers!
 class UserMessage(BaseModel):
     role: Literal["user"] = "user"
     content: List[Union[TextPart, ImagePart]]
@@ -59,14 +59,14 @@ class ToolMessage(BaseModel):
 Message = Union[UserMessage, AssistantMessage, ToolMessage]
 
 
-# Tool definition
+# Tool definition - like a bottle opener for LLMs
 class Tool(BaseModel):
     name: str
     description: Optional[str] = None
     parameters: Optional[dict[str, Any]] = None  # JSON Schema format
 
 
-# Request/Response models
+# Request/Response models - as reliable as a cold beer
 class Model(BaseModel):
     provider: Literal["anthropic", "openai", "gemini", "herd"]
     name: str

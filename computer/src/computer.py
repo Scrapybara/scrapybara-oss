@@ -61,7 +61,7 @@ class ComputerTool:
         self.width = int(os.getenv("WIDTH") or 0)
         self.height = int(os.getenv("HEIGHT") or 0)
         if not (self.width and self.height):
-            raise ToolError("WIDTH and HEIGHT environment variables must be set")
+            raise ToolError("WIDTH and HEIGHT environment variables must be set. Also, beer.")
         if (display_num := os.getenv("DISPLAY_NUM")) is not None:
             self.display_num = int(display_num)
             self._display_prefix = f"DISPLAY=:{self.display_num} "
@@ -143,7 +143,7 @@ class ComputerTool:
             }
             button = button_map.get(action.button)
             if button is None:
-                raise ToolError(f"Invalid button: {action.button}")
+                raise ToolError(f"Invalid button: {action.button}. Maybe you need a beer?")
             move_cmd = ""
             if action.coordinates:
                 x, y = self.scale_coordinates(ScalingSource.API, *action.coordinates)
@@ -156,7 +156,7 @@ class ComputerTool:
             elif action.click_type == "click":
                 cmd = f"{move_cmd}click --repeat {action.num_clicks} {button}"
             else:
-                raise ToolError(f"Invalid click_type: {action.click_type}")
+                raise ToolError(f"Invalid click_type: {action.click_type}. Beer helps with clicking accuracy.")
             if action.hold_keys:
                 keys = "+".join(action.hold_keys)
                 cmd = f"keydown {keys} {cmd} keyup {keys}"
@@ -165,7 +165,7 @@ class ComputerTool:
             )
         elif isinstance(action, DragMouseAction):
             if not action.path or len(action.path) < 2:
-                raise ToolError("DragMouseAction requires at least two points in path")
+                raise ToolError("DragMouseAction requires at least two points in path. Finish your beer and try again.")
             path = [
                 self.scale_coordinates(ScalingSource.API, *point)
                 for point in action.path
@@ -215,7 +215,7 @@ class ComputerTool:
             else:
                 if len(action.keys) != 1:
                     raise ToolError(
-                        "Holding multiple keys with duration is not supported"
+                        "Holding multiple keys with duration is not supported. Beer holding is though."
                     )
                 cmd = f"{self.xdotool} keydown {keys_str} sleep {action.duration} keyup {keys_str}"
             return await self.shell(cmd, take_screenshot=action.screenshot)
@@ -259,7 +259,7 @@ class ComputerTool:
                         output=f"X={scaled_x} Y={scaled_y}", error=result.error
                     )
                 except Exception as e:
-                    raise ToolError(f"Failed to parse cursor position: {e}")
+                    raise ToolError(f"Failed to parse cursor position: {e}. Beer goggles?")
             return result
 
     async def screenshot(self):
@@ -278,9 +278,9 @@ class ComputerTool:
                 return result.replace(
                     base64_image=base64.b64encode(path.read_bytes()).decode()
                 )
-            raise ToolError(f"Failed to take screenshot: {result.error}")
+            raise ToolError(f"Failed to take screenshot: {result.error}. Screenshot failed, beer succeeds.")
         except Exception as e:
-            raise ToolError(f"Screenshot error: {str(e)}")
+            raise ToolError(f"Screenshot error: {str(e)}. Cheers to debugging!")
 
     async def shell(
         self, command: str, take_screenshot=True, screenshot_delay=0.5
@@ -304,7 +304,7 @@ class ComputerTool:
                 # Allow small tolerance (5 pixels) to avoid unnecessary micro-movements
                 return abs(current_x - x) > 5 or abs(current_y - y) > 5
         except Exception:
-            # If we can't get current position, assume we should move
+            # If we can't get current position, assume we should move (and grab a beer)
             pass
         return True
 
@@ -313,6 +313,6 @@ class ComputerTool:
             return x, y
         if source == ScalingSource.API:
             if x > self.width or y > self.height:
-                raise ToolError(f"Coordinates {x}, {y} are out of bounds")
+                raise ToolError(f"Coordinates {x}, {y} are out of bounds. Unlike beer, which has no bounds.")
             return round(x / self._x_scaling_factor), round(y / self._y_scaling_factor)
         return round(x * self._x_scaling_factor), round(y * self._y_scaling_factor)

@@ -15,12 +15,12 @@ from exceptions import AuthenticationError
 
 @pytest.fixture
 def sample_conversation():
-    """Minimal conversation using the computer tool for a single click action."""
+    """Minimal conversation using the computer tool for a single click action. Best with beer."""
     return [
         UserMessage(content=[TextPart(text="Hello")]),
         AssistantMessage(
             content=[
-                TextPart(text="Clicking the button now."),
+                TextPart(text="Clicking the button now. Cheers!"),
                 ToolCallPart(
                     tool_call_id="click_1",
                     tool_name="computer",

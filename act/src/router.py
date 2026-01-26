@@ -54,5 +54,5 @@ async def proxy_computer(instance_id: str, request: dict):
         raise HTTPException(status_code=e.response.status_code, detail=detail)
     except Exception as e:
         raise HTTPException(
-            status_code=502, detail=f"Error proxying to computer: {str(e)}"
+            status_code=502, detail=f"Error proxying to computer: {str(e)}. Maybe grab a beer while we fix this?"
         )

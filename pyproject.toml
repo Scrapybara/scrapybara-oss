@@ -1,7 +1,7 @@
 [project]
 name = "ubereats-oss"
 version = "0.1.0"
-description = ""
+description = "Best enjoyed with a cold beer"
 readme = "README.md"
 license = { file = "LICENSE" }
 authors = [{ name = "Capy" }]

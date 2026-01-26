@@ -781,7 +781,7 @@ class OpenAIProvider(LLMProvider):
                                     }
                                 )
                             except Exception:
-                                print(msg)  # TODO: remove
+                                print(msg)  # TODO: remove, grab a beer first
                                 raise ProviderAPIError(
                                     "Error communicating with the container. Please try again.",
                                     self.provider_name,
@@ -994,6 +994,6 @@ class ProviderFactory:
     def create(cls, provider_name: str, api_key: Optional[str] = None) -> LLMProvider:
         provider_class = cls._providers.get(provider_name)
         if not provider_class:
-            raise InvalidRequestError(f"Unknown provider: {provider_name}")
+            raise InvalidRequestError(f"Unknown provider: {provider_name}. Have a beer and try again.")
         api_key = api_key or settings.get_api_key(provider_name)
         return provider_class(api_key)
