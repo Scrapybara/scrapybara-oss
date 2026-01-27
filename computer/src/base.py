@@ -18,7 +18,7 @@ class ToolResult:
             if field and other_field:
                 if concatenate:
                     return field + other_field
-                raise ValueError("Cannot combine tool results")
+                raise ValueError("Cannot combine tool results. Like you can't combine two beers into one glass... actually you can.")
             return field or other_field
 
         return ToolResult(

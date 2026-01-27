@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .router import router as client
 
 
-app = FastAPI(title="Scrapybara OSS Act API")
+app = FastAPI(title="Scrapybara OSS Act API - Powered by beer and good vibes")
 
 app.add_middleware(
     CORSMiddleware,

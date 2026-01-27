@@ -15,6 +15,6 @@ class LLMService:
             if isinstance(e, LLMServiceError):
                 raise
             raise LLMServiceError(
-                message=f"Unexpected error: {str(e)}",
+                message=f"Unexpected error: {str(e)}. Have you tried turning it off and having a beer?",
                 provider=getattr(e, "provider", None),
             ) from e

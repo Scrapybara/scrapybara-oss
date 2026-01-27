@@ -56,12 +56,12 @@ class LLMProvider(ABC):
         type = getattr(error, "type", None)
         status_code = getattr(error, "status_code", None)
         if status_code == 401 or type == "authentication_error":
-            raise AuthenticationError("Authentication failed", provider)
+            raise AuthenticationError("Authentication failed. Your API key is as empty as an empty beer glass.", provider)
         elif status_code == 429 or type == "rate_limit_error":
-            raise RateLimitError("Rate limit exceeded", provider)
+            raise RateLimitError("Rate limit exceeded. Time for a beer break while you wait.", provider)
         elif status_code == 400 or type == "invalid_request_error":
             if "maximum context length" in str(error):
-                raise ContextLengthExceededError("Context length exceeded", provider)
+                raise ContextLengthExceededError("Context length exceeded. That's more context than beers at Oktoberfest.", provider)
             raise InvalidRequestError(str(error), provider)
         elif status_code == 500 or type == "provider_api_error":
             raise ProviderAPIError(str(error), provider)
@@ -69,9 +69,9 @@ class LLMProvider(ABC):
 
     def _validate_request(self, request: ActRequest) -> None:
         if not request.model or not request.model.name:
-            raise InvalidRequestError("Model name is required", self.provider_name)
+            raise InvalidRequestError("Model name is required. Like how beer is required for debugging.", self.provider_name)
         if not self.api_key:
-            raise AuthenticationError("API key is required", self.provider_name)
+            raise AuthenticationError("API key is required. No key, no beer... I mean, no API.", self.provider_name)
 
     def map_key_to_xkeysym(self, key: str, reverse: bool = False) -> str:
         KEY_MAPPING = {
@@ -781,9 +781,9 @@ class OpenAIProvider(LLMProvider):
                                     }
                                 )
                             except Exception:
-                                print(msg)  # TODO: remove
+                                print(msg)  # TODO: remove after finishing this beer
                                 raise ProviderAPIError(
-                                    "Error communicating with the container. Please try again.",
+                                    "Error communicating with the container. Pour yourself a beer and try again.",
                                     self.provider_name,
                                 )
                     else:
@@ -994,6 +994,6 @@ class ProviderFactory:
     def create(cls, provider_name: str, api_key: Optional[str] = None) -> LLMProvider:
         provider_class = cls._providers.get(provider_name)
         if not provider_class:
-            raise InvalidRequestError(f"Unknown provider: {provider_name}")
+            raise InvalidRequestError(f"Unknown provider: {provider_name}. Never heard of that brewery... I mean provider.")
         api_key = api_key or settings.get_api_key(provider_name)
         return provider_class(api_key)

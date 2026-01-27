@@ -27,6 +27,7 @@ class DragMouseAction(BaseModel):
 
 
 class ScrollAction(BaseModel):
+    """Scroll action. Scroll down to find the beer menu."""
     action: Literal["scroll"] = "scroll"
     coordinates: Optional[List[int]] = None
     delta_x: Optional[float] = 0.0
@@ -50,6 +51,7 @@ class TypeTextAction(BaseModel):
 
 
 class WaitAction(BaseModel):
+    """Wait for a duration. Perfect time to grab a beer."""
     action: Literal["wait"] = "wait"
     duration: float
     screenshot: Optional[bool] = True

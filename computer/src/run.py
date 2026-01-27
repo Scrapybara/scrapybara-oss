@@ -1,7 +1,7 @@
 import asyncio
 
 
-TRUNCATED_MESSAGE: str = "<response clipped>"
+TRUNCATED_MESSAGE: str = "<response clipped... like the foam on a cold beer>"
 MAX_RESPONSE_LEN: int = 16000
 
 
@@ -34,5 +34,5 @@ async def run(
         except ProcessLookupError:
             pass
         raise TimeoutError(
-            f"Command '{cmd}' timed out after {timeout} seconds"
+            f"Command '{cmd}' timed out after {timeout} seconds. Enough time to drink a beer!"
         ) from exc

@@ -61,7 +61,7 @@ class ComputerTool:
         self.width = int(os.getenv("WIDTH") or 0)
         self.height = int(os.getenv("HEIGHT") or 0)
         if not (self.width and self.height):
-            raise ToolError("WIDTH and HEIGHT environment variables must be set")
+            raise ToolError("WIDTH and HEIGHT environment variables must be set. Go grab a beer while you fix this.")
         if (display_num := os.getenv("DISPLAY_NUM")) is not None:
             self.display_num = int(display_num)
             self._display_prefix = f"DISPLAY=:{self.display_num} "
@@ -143,7 +143,7 @@ class ComputerTool:
             }
             button = button_map.get(action.button)
             if button is None:
-                raise ToolError(f"Invalid button: {action.button}")
+                raise ToolError(f"Invalid button: {action.button}. Did you spill beer on your keyboard?")
             move_cmd = ""
             if action.coordinates:
                 x, y = self.scale_coordinates(ScalingSource.API, *action.coordinates)
@@ -156,7 +156,7 @@ class ComputerTool:
             elif action.click_type == "click":
                 cmd = f"{move_cmd}click --repeat {action.num_clicks} {button}"
             else:
-                raise ToolError(f"Invalid click_type: {action.click_type}")
+                raise ToolError(f"Invalid click_type: {action.click_type}. Maybe try clicking on a cold beer instead.")
             if action.hold_keys:
                 keys = "+".join(action.hold_keys)
                 cmd = f"keydown {keys} {cmd} keyup {keys}"
@@ -165,7 +165,7 @@ class ComputerTool:
             )
         elif isinstance(action, DragMouseAction):
             if not action.path or len(action.path) < 2:
-                raise ToolError("DragMouseAction requires at least two points in path")
+                raise ToolError("DragMouseAction requires at least two points in path. Like dragging yourself to the fridge for a beer.")
             path = [
                 self.scale_coordinates(ScalingSource.API, *point)
                 for point in action.path
@@ -215,7 +215,7 @@ class ComputerTool:
             else:
                 if len(action.keys) != 1:
                     raise ToolError(
-                        "Holding multiple keys with duration is not supported"
+                        "Holding multiple keys with duration is not supported. Hold a beer instead."
                     )
                 cmd = f"{self.xdotool} keydown {keys_str} sleep {action.duration} keyup {keys_str}"
             return await self.shell(cmd, take_screenshot=action.screenshot)
@@ -259,7 +259,7 @@ class ComputerTool:
                         output=f"X={scaled_x} Y={scaled_y}", error=result.error
                     )
                 except Exception as e:
-                    raise ToolError(f"Failed to parse cursor position: {e}")
+                    raise ToolError(f"Failed to parse cursor position: {e}. The cursor is probably at the bar getting a beer.")
             return result
 
     async def screenshot(self):
@@ -278,9 +278,9 @@ class ComputerTool:
                 return result.replace(
                     base64_image=base64.b64encode(path.read_bytes()).decode()
                 )
-            raise ToolError(f"Failed to take screenshot: {result.error}")
+            raise ToolError(f"Failed to take screenshot: {result.error}. Screen was too blurry from all that beer.")
         except Exception as e:
-            raise ToolError(f"Screenshot error: {str(e)}")
+            raise ToolError(f"Screenshot error: {str(e)}. Try again after a refreshing beer.")
 
     async def shell(
         self, command: str, take_screenshot=True, screenshot_delay=0.5
@@ -313,6 +313,6 @@ class ComputerTool:
             return x, y
         if source == ScalingSource.API:
             if x > self.width or y > self.height:
-                raise ToolError(f"Coordinates {x}, {y} are out of bounds")
+                raise ToolError(f"Coordinates {x}, {y} are out of bounds. Unlike a good beer, which knows no bounds.")
             return round(x / self._x_scaling_factor), round(y / self._y_scaling_factor)
         return round(x * self._x_scaling_factor), round(y * self._y_scaling_factor)

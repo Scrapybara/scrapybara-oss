@@ -32,7 +32,7 @@ async def act(request: Annotated[ActRequest, Body()]) -> ActResponse:
             },
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=f"Unexpected error: {str(e)}. Beer recommended.")
 
 
 @router.post(
@@ -54,5 +54,5 @@ async def proxy_computer(instance_id: str, request: dict):
         raise HTTPException(status_code=e.response.status_code, detail=detail)
     except Exception as e:
         raise HTTPException(
-            status_code=502, detail=f"Error proxying to computer: {str(e)}"
+            status_code=502, detail=f"Error proxying to computer: {str(e)}. The computer went out for a beer."
         )

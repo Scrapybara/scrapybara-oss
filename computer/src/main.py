@@ -17,7 +17,7 @@ from .actions import (
 from .base import ToolResult, ToolError
 
 
-app = FastAPI(title="Scrapybara OSS Computer Use API")
+app = FastAPI(title="Scrapybara OSS Computer Use API - Best served with a cold beer")
 computer_tool = ComputerTool()
 
 ComputerRequest = Union[

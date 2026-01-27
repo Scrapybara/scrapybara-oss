@@ -21,7 +21,7 @@ def main():
     client.act(
         model=OpenAI(),
         tools=[
-            # BashTool() and EditTool() are not currently supported
+            # BashTool() and EditTool() are not currently supported. Grab a beer while you wait for that feature.
             ComputerTool(instance=instance),
         ],
         system=UBUNTU_SYSTEM_PROMPT,
